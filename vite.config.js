@@ -3,7 +3,7 @@ import { defineConfig, loadEnv } from 'vite';
 import salas from './src/data/salas-exemplo.json' with { type: 'json' };
 
 const paginas = ['index.html', 'login/index.html', 'cadastro/index.html', 'anunciar/index.html',
-  'sala/index.html', 'checkout/index.html', 'reservas/index.html', 'perfil/index.html'];
+  'sala/index.html', 'checkout/index.html', 'reservas/index.html', 'perfil/index.html', 'pedidos/index.html'];
 
 const rotasAntigas = {
   'Pagina inicial/room2work.html': '/',

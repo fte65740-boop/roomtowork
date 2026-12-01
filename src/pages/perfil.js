@@ -29,6 +29,49 @@ async function carregarAnuncios() {
 }
 
 function iniciarFormulario(usuario, perfil) {
+  const fotoAtual = porId('fotoAtual');
+  const fotoPadrao = porId('fotoPadrao');
+  let caminhoFoto = perfil.foto_perfil;
+  function mostrarFoto(caminho) {
+    fotoAtual.hidden = !caminho;
+    fotoPadrao.hidden = Boolean(caminho);
+    if (caminho) fotoAtual.src = supabase.storage.from('fotos-perfil').getPublicUrl(caminho).data.publicUrl;
+  }
+  mostrarFoto(caminhoFoto);
+  porId('fotoPerfil').addEventListener('change', async evento => {
+    const arquivo = evento.target.files[0];
+    evento.target.value = '';
+    if (!arquivo) return;
+    const extensoes = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
+    const aviso = porId('mensagemFoto');
+    if (!extensoes[arquivo.type] || !arquivo.size || arquivo.size > 5 * 1024 * 1024) {
+      aviso.textContent = 'Escolha uma imagem JPG, PNG ou WebP de até 5 MB.';
+      return;
+    }
+    evento.target.disabled = true;
+    aviso.textContent = 'Enviando foto…';
+    const novoCaminho = `${usuario.id}/${crypto.randomUUID()}.${extensoes[arquivo.type]}`;
+    try {
+      const bucket = supabase.storage.from('fotos-perfil');
+      const { error: erroUpload } = await bucket.upload(novoCaminho, arquivo, { contentType: arquivo.type });
+      if (erroUpload) throw erroUpload;
+      const { data, error } = await supabase.from('perfis').update({ foto_perfil: novoCaminho })
+        .eq('id', usuario.id).select('id').maybeSingle();
+      if (error || !data) {
+        await bucket.remove([novoCaminho]);
+        throw error || new Error();
+      }
+      const antiga = caminhoFoto;
+      caminhoFoto = novoCaminho;
+      mostrarFoto(caminhoFoto);
+      aviso.textContent = 'Foto atualizada.';
+      if (antiga) await bucket.remove([antiga]);
+    } catch {
+      aviso.textContent = 'Não foi possível atualizar sua foto. Tente novamente.';
+    } finally {
+      evento.target.disabled = false;
+    }
+  });
   for (const campo of campos) porId(campo).value = perfil[campo] ?? '';
   porId('nascimento').value = perfil.data_nascimento ?? '';
   porId('nascimento').max = hojeEmSaoPaulo();
@@ -90,7 +133,7 @@ if (!supabase) {
     const usuario = await exigirUsuario();
     if (usuario) {
       const { data: perfil, error } = await supabase.from('perfis')
-        .select('nome, data_nascimento, telefone, cpf, cep, endereco, bairro, cidade, uf, numero')
+        .select('nome, data_nascimento, telefone, cpf, cep, endereco, bairro, cidade, uf, numero, foto_perfil')
         .eq('id', usuario.id).maybeSingle();
       if (error || !perfil) throw new Error('Não foi possível carregar seu perfil. Tente novamente.');
       iniciarFormulario(usuario, perfil);

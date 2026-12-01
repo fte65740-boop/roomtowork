@@ -6,15 +6,25 @@
   <title>Espaço — RoomToWORK</title>
   <link rel="stylesheet" href="/src/styles/base.css">
   <link rel="stylesheet" href="/src/styles/sala.css">
+  <link rel="stylesheet" href="/src/styles/links.css">
 </head>
 <body>
-  <header>
+  <header class="cabecalho-sala">
     <h1><a href="/" class="logo-link"><img src="/assets/roomtowork-logo.png" alt="RoomToWORK"></a></h1>
     <nav id="navLinks" aria-label="Principal">
       <a href="/">Início</a>
       <a href="/anunciar/">Anunciar espaço</a>
-      <a href="/login/" class="login-btn">Entrar</a>
     </nav>
+    <div class="conta-menu" id="contaMenu">
+      <button type="button" class="conta-avatar" id="abrirConta" aria-label="Abrir menu da conta" aria-expanded="false" aria-controls="menuConta">
+        <span id="avatarPadrao" aria-hidden="true">👤</span><img id="avatarConta" alt="" hidden>
+      </button>
+      <div class="conta-popup" id="menuConta" hidden>
+        <a id="contaPerfil" href="/login/">Entrar na conta</a>
+        <a href="/reservas/">Minhas reservas</a>
+        <a href="/pedidos/">Pedidos de locação</a>
+      </div>
+    </div>
     <button type="button" class="menu-toggle" id="menuToggle" aria-label="Abrir menu">
       <span></span><span></span><span></span>
     </button>
@@ -35,10 +45,15 @@
       <p class="produto-descricao" id="capacidade"></p>
       <p class="produto-descricao" id="tomadas"></p>
       <p class="produto-descricao" id="mesas"></p>
+      <fieldset class="modalidade-reserva">
+        <legend>Como deseja solicitar?</legend>
+        <label><input type="radio" name="modalidade" value="horario" checked> Um dia e horário</label>
+        <label><input type="radio" name="modalidade" value="dias"> Por vários dias</label>
+      </fieldset>
       <div class="seletor-data">
-        <p class="seletor-data-label">Período da reserva</p>
+        <p class="seletor-data-label">Dia da reserva</p>
         <button type="button" class="seletor-data-input" id="seletorDataInput" aria-expanded="false" aria-controls="calendarioPopup">
-          <span id="textoData">Selecione as datas</span>
+          <span id="textoData">Selecione um dia</span>
           <span class="icone-calendario" aria-hidden="true">📅</span>
         </button>
         <div class="calendario-popup" id="calendarioPopup">
@@ -52,13 +67,18 @@
           </div>
           <div class="calendario-grid" id="calendarioGrid"></div>
           <div class="calendario-footer">
-            <small id="calendarioInfo" role="status">Selecione a data de início.</small>
+            <small id="calendarioInfo" role="status">Selecione um dia.</small>
             <button type="button" id="limparDatas">Limpar</button>
           </div>
         </div>
       </div>
+      <div class="horario-reserva">
+        <label for="horario">Horário</label>
+        <input type="time" id="horario" min="06:00" max="20:00" step="60" required>
+        <small id="avisoHorario" role="status"></small>
+      </div>
       <p class="produto-preco"><strong id="preco"></strong> <span>/dia</span></p>
-      <button type="button" class="btn-comprar" id="continuar" disabled>Continuar para reserva</button>
+      <button type="button" class="btn-comprar" id="continuar" disabled>Enviar solicitação</button>
       <p id="avisoReserva" role="status"></p>
     </div>
   </main>

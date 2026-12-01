@@ -278,7 +278,16 @@
 .produto-thumbs button { padding: 0; border: 0; border-radius: 8px; background: transparent; }
 .produto-thumbs button img { display: block; }
 .produto-card { width: min(100% - 40px, 1100px); }
+.horario-reserva { display: grid; gap: 6px; max-width: 320px; margin: 16px 0 4px; font-weight: bold; font-size: 14px; }
+.horario-reserva input { width: 100%; padding: 10px 14px; border: 2px solid var(--azul-claro); border-radius: 10px; font: inherit; background: #fff; }
+.modalidade-reserva { border: 0; padding: 0; margin: 20px 0 10px; display: flex; flex-wrap: wrap; gap: 12px; }
+.modalidade-reserva legend { font-weight: bold; font-size: 14px; margin-bottom: 8px; }
+.modalidade-reserva label { display: flex; align-items: center; gap: 6px; }
 .produto-info { min-width: 0; overflow-wrap: anywhere; }
 .btn-comprar:disabled { opacity: .55; cursor: not-allowed; transform: none; }
 .calendario-popup { max-width: calc(100vw - 80px); }
 .calendario-header button:disabled { opacity: .45; cursor: not-allowed; }
+.cabecalho-sala nav#navLinks { margin-left: auto; }
+@media (max-width: 768px) {
+    .cabecalho-sala nav#navLinks { margin-left: 0; }
+}

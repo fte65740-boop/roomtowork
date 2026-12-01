@@ -14,3 +14,9 @@
 .perfil-navegacao button { background: #fff; color: var(--azul); }
 .perfil :focus-visible { outline: 3px solid var(--azul); outline-offset: 3px; }
 @media (max-width: 380px) { .perfil-linha { grid-template-columns: 1fr; gap: 0; } }
+.container.perfil { width: min(100%, 860px); }
+.perfil-foto { display: flex; align-items: center; gap: 20px; margin: 20px 0; }
+.perfil-avatar { display: grid; place-items: center; width: 96px; height: 96px; flex: none; background: #eef3ff; border: 2px solid var(--azul); border-radius: 50%; overflow: hidden; font-size: 42px; }
+.perfil-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.perfil-foto .perfil-link { cursor: pointer; }
+.perfil-foto:focus-within .perfil-link { outline: 3px solid var(--azul); outline-offset: 3px; }

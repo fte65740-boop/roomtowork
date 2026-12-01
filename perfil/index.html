@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="/src/styles/formularios.css">
   <link rel="stylesheet" href="/src/styles/anunciar.css">
   <link rel="stylesheet" href="/src/styles/perfil.css">
+  <link rel="stylesheet" href="/src/styles/links.css">
 </head>
 <body>
   <main class="container perfil">
@@ -14,6 +15,12 @@
     <h1>Meu perfil</h1>
     <p id="estado" role="status">Carregando perfil…</p>
     <div id="conteudo" hidden>
+      <section class="perfil-foto">
+        <div class="perfil-avatar"><span id="fotoPadrao" aria-hidden="true">👤</span><img id="fotoAtual" alt="Sua foto de perfil" hidden></div>
+        <div><label class="perfil-link" for="fotoPerfil">Alterar foto</label>
+        <input class="visualmente-oculto" id="fotoPerfil" type="file" accept="image/jpeg,image/png,image/webp">
+        <p id="mensagemFoto" role="status"></p></div>
+      </section>
       <form id="formPerfil">
         <h2>Meus dados</h2>
         <label for="nome">Nome completo</label>

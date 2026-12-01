@@ -154,3 +154,27 @@ footer p{
     header { border-radius: 0; }
     .menu-toggle { display: flex; }
 }
+
+.conta-menu { position: relative; margin-left: 15px; }
+.cabecalho-conta nav#navLinks { margin-left: auto; }
+.conta-avatar {
+    display: grid; place-items: center; width: 44px; height: 44px;
+    border: 2px solid var(--azul); border-radius: 50%; background: #d8e5ff;
+    overflow: hidden; cursor: pointer; font-size: 22px;
+}
+.conta-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.conta-popup {
+    position: absolute; right: 0; top: calc(100% + 10px); width: 220px;
+    padding: 8px; background: #fff; border-radius: 14px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.18); z-index: 1001;
+}
+.conta-popup a {
+    display: block; padding: 12px; margin: 0; border-radius: 8px;
+    font: 600 15px 'Segoe UI', Arial, sans-serif; text-align: left; border: 0;
+}
+.conta-popup a:hover { background: #eef3ff; text-decoration: none; }
+@media (max-width: 768px) {
+    .cabecalho-conta nav#navLinks { margin-left: 0; }
+    .conta-menu { margin: 8px 0; }
+    .conta-popup { right: 0; }
+}

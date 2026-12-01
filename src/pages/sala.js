@@ -1,4 +1,4 @@
-import { linksConta } from '../lib/auth.js';
+import { linkLogin, linksConta, usuarioAtual } from '../lib/auth.js';
 import { dataISO, dataTexto, hojeEmSaoPaulo, lerData, LIMITE_DIAS, periodoTexto, quantidadeDias } from '../lib/datas.js';
 import { supabase } from '../lib/supabase.js';
 import { elemento, inicioMenu, moeda, porId } from '../lib/ui.js';
@@ -51,16 +51,30 @@ function montarCalendario(sala) {
   const info = porId('calendarioInfo');
   const continuar = porId('continuar');
   const hoje = hojeEmSaoPaulo();
+  const dataLimite = lerData(hoje);
+  const diaLimite = dataLimite.getUTCDate();
+  dataLimite.setUTCDate(1);
+  dataLimite.setUTCMonth(dataLimite.getUTCMonth() + 3);
+  const ultimoDia = new Date(Date.UTC(dataLimite.getUTCFullYear(), dataLimite.getUTCMonth() + 1, 0)).getUTCDate();
+  dataLimite.setUTCDate(Math.min(diaLimite, ultimoDia));
+  const limite = dataISO(dataLimite);
+  const horario = porId('horario');
   const mes = lerData(hoje);
   const rotuloMes = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
   mes.setUTCDate(1);
   let inicio = null;
   let fim = null;
+  let selecao = 0;
+  let enviando = false;
+  let enviada = false;
+  const porDias = () => document.querySelector('input[name="modalidade"]:checked').value === 'dias';
   let ocupados = [];
   let carregando = false;
   let indisponivel = false;
   let consultaMes = 0;
-  let selecao = 0;
+  let consultaHorario = 0;
+  let horariosOcupados = [];
+  let carregandoHorarios = false;
 
   function abrir(aberto) {
     popup.classList.toggle('aberto', aberto);
@@ -71,6 +85,7 @@ function montarCalendario(sala) {
     const foco = grid.contains(document.activeElement) ? document.activeElement.dataset.dia : null;
     porId('mesAtualLabel').textContent = rotuloMes.format(mes);
     porId('mesAnterior').disabled = dataISO(mes).slice(0, 7) <= hoje.slice(0, 7);
+    porId('proximoMes').disabled = dataISO(mes).slice(0, 7) >= limite.slice(0, 7);
     const dias = new Date(Date.UTC(mes.getUTCFullYear(), mes.getUTCMonth() + 1, 0)).getUTCDate();
     const fragmento = document.createDocumentFragment();
     for (let indice = 0; indice < mes.getUTCDay(); indice += 1) {
@@ -82,11 +97,11 @@ function montarCalendario(sala) {
       const botao = elemento('button', '', String(dia));
       botao.type = 'button';
       botao.dataset.dia = iso;
-      botao.disabled = carregando || indisponivel || ocupado || iso < hoje;
+      botao.disabled = carregando || indisponivel || ocupado || iso < hoje || iso > limite;
       botao.setAttribute('aria-label', ocupado ? `${dataTexto(iso)} · ocupado` : dataTexto(iso));
       botao.setAttribute('aria-pressed', String(iso === inicio || iso === fim));
       botao.classList.toggle('dia-inicio', iso === inicio);
-      botao.classList.toggle('dia-fim', iso === fim);
+      botao.classList.toggle('dia-fim', iso === fim && fim !== inicio);
       botao.classList.toggle('dia-unico', iso === inicio && (!fim || inicio === fim));
       botao.classList.toggle('no-intervalo', Boolean(inicio && fim && iso > inicio && iso < fim));
       botao.addEventListener('click', evento => {
@@ -121,44 +136,114 @@ function montarCalendario(sala) {
     }
   }
 
+  function atualizarContinuar() {
+    continuar.disabled = enviando || enviada || carregandoHorarios || !inicio || (porDias()
+      ? !fim || fim === inicio
+      : !horario.value || !horario.validity.valid);
+  }
+
   async function selecionar(iso) {
+    if (enviando) return;
+    enviada = false;
     const tentativa = ++selecao;
-    if (!inicio || fim || iso < inicio) {
-      inicio = iso;
-      fim = null;
-      continuar.disabled = true;
-      texto.textContent = `${dataTexto(inicio)} — …`;
-      info.textContent = 'Selecione a data de término.';
-      desenhar();
-      return;
-    }
-    const dias = quantidadeDias(inicio, iso);
-    if (dias > LIMITE_DIAS) {
-      info.textContent = `Selecione no máximo ${LIMITE_DIAS} dias.`;
-      return;
-    }
-    if (supabase) {
-      info.textContent = 'Verificando período…';
-      try {
-        const conflitos = await consultarOcupacao(sala.id, inicio, iso);
-        if (tentativa !== selecao) return;
-        if (conflitos.length) {
-          info.textContent = 'Há datas ocupadas no período escolhido.';
-          return;
-        }
-      } catch {
-        if (tentativa === selecao) info.textContent = 'Não foi possível verificar o período. Tente novamente.';
+    if (porDias() && inicio && !fim && iso > inicio) {
+      if (quantidadeDias(inicio, iso) > LIMITE_DIAS) {
+        info.textContent = `Selecione no máximo ${LIMITE_DIAS} dias.`;
         return;
       }
+      if (supabase) {
+        info.textContent = 'Verificando período…';
+        try {
+          const conflitos = await consultarOcupacao(sala.id, inicio, iso);
+          if (tentativa !== selecao) return;
+          if (conflitos.length) {
+            info.textContent = 'Há datas ocupadas no período escolhido.';
+            return;
+          }
+          const { data: temHorario, error } = await supabase.rpc('periodo_tem_horario_ocupado', {
+            p_sala: sala.id, p_inicio: inicio, p_fim: iso,
+          });
+          if (tentativa !== selecao) return;
+          if (error) throw error;
+          if (temHorario) {
+            info.textContent = 'Há horários ocupados no período escolhido.';
+            return;
+          }
+        } catch {
+          if (tentativa === selecao) info.textContent = 'Não foi possível verificar o período. Tente novamente.';
+          return;
+        }
+      }
+      fim = iso;
+      texto.textContent = periodoTexto(inicio, fim);
+    } else {
+      inicio = iso;
+      fim = null;
+      texto.textContent = dataTexto(iso);
+      if (porDias()) {
+        texto.textContent += ' — …';
+        info.textContent = 'Selecione o último dia.';
+        atualizarContinuar();
+        desenhar();
+        return;
+      }
+      horariosOcupados = [];
+      horario.setCustomValidity('');
+      if (supabase) {
+        const consulta = ++consultaHorario;
+        carregandoHorarios = true;
+        atualizarContinuar();
+        try {
+          const { data, error } = await supabase.rpc('horarios_ocupados', { p_sala: sala.id, p_dia: iso });
+          if (consulta !== consultaHorario) return;
+          if (error) throw error;
+          horariosOcupados = data.map(item => item.horario.slice(0, 5));
+        } catch {
+          if (consulta === consultaHorario) {
+            inicio = null;
+            texto.textContent = 'Selecione um dia';
+            info.textContent = 'Não foi possível verificar os horários. Tente novamente.';
+            desenhar();
+          }
+          return;
+        } finally {
+          if (consulta === consultaHorario) {
+            carregandoHorarios = false;
+            horario.dispatchEvent(new Event('input'));
+          }
+        }
+      }
     }
-    fim = iso;
-    texto.textContent = periodoTexto(inicio, fim);
-    info.textContent = `${dias} dia(s) selecionado(s).`;
-    continuar.disabled = false;
+    info.textContent = 'Dia selecionado.';
+    atualizarContinuar();
     desenhar();
     abrir(false);
-    seletor.focus();
+    if (porDias()) seletor.focus();
+    else horario.focus();
   }
+
+  horario.addEventListener('input', () => {
+    const ocupado = horariosOcupados.includes(horario.value);
+    horario.setCustomValidity(ocupado ? 'Este horário já está ocupado.' : '');
+    porId('avisoHorario').textContent = ocupado ? 'Este horário já está ocupado. Escolha outro.' : '';
+    atualizarContinuar();
+  });
+  document.querySelectorAll('input[name="modalidade"]').forEach(opcao => opcao.addEventListener('change', () => {
+    selecao += 1;
+    consultaHorario += 1;
+    carregandoHorarios = false;
+    horariosOcupados = [];
+    horario.setCustomValidity('');
+    porId('avisoHorario').textContent = '';
+    enviada = false;
+    inicio = fim = null;
+    horario.value = '';
+    horario.closest('.horario-reserva').hidden = porDias();
+    texto.textContent = porDias() ? 'Selecione o período' : 'Selecione um dia';
+    info.textContent = porDias() ? 'Selecione o primeiro dia.' : 'Selecione um dia.';
+    atualizarContinuar();
+    desenhar();
+  }));
 
   seletor.addEventListener('click', () => {
     const aberto = !popup.classList.contains('aberto');
@@ -182,32 +267,52 @@ function montarCalendario(sala) {
   }
   porId('limparDatas').addEventListener('click', () => {
     selecao += 1;
+    consultaHorario += 1;
+    carregandoHorarios = false;
+    horariosOcupados = [];
+    horario.setCustomValidity('');
+    porId('avisoHorario').textContent = '';
+    enviada = false;
     inicio = fim = null;
+    horario.value = '';
     continuar.disabled = true;
-    texto.textContent = 'Selecione as datas';
-    info.textContent = 'Selecione a data de início.';
+    texto.textContent = porDias() ? 'Selecione o período' : 'Selecione um dia';
+    info.textContent = porDias() ? 'Selecione o primeiro dia.' : 'Selecione um dia.';
     desenhar();
   });
   continuar.addEventListener('click', async () => {
-    if (!inicio || !fim) return;
+    if (continuar.disabled) return;
     if (!supabase) {
-      porId('avisoReserva').textContent = 'Não foi possível consultar o contato do anunciante.';
+      porId('avisoReserva').textContent = 'Não foi possível enviar a solicitação.';
       return;
     }
-    continuar.disabled = true;
+    enviando = true;
+    atualizarContinuar();
     try {
-      const { data: telefone, error } = await supabase.rpc('telefone_anuncio', { p_sala: sala.id });
-      if (error) throw error;
-      if (!telefone) {
-        porId('avisoReserva').textContent = 'Este espaço ainda não possui um telefone de contato disponível.';
+      const usuario = await usuarioAtual();
+      if (!usuario) {
+        location.assign(linkLogin());
         return;
       }
-      const mensagem = `Olá! Tenho interesse em reservar ${sala.titulo} no período de ${periodoTexto(inicio, fim)}. Podemos conversar?`;
-      location.assign(`https://wa.me/55${telefone}?text=${encodeURIComponent(mensagem)}`);
+      const { error: erroPedido } = await supabase.rpc('solicitar_locacao', {
+        p_sala: sala.id, p_inicio: inicio, p_fim: porDias() ? fim : inicio, p_horario: porDias() ? null : horario.value,
+      });
+      if (erroPedido) {
+        porId('avisoReserva').textContent = erroPedido.code === '22023'
+          ? erroPedido.message : 'Não foi possível registrar o pedido. Tente novamente.';
+        return;
+      }
+      enviada = true;
+      const aviso = porId('avisoReserva');
+      aviso.textContent = 'Solicitação enviada. Acompanhe a resposta em ';
+      const link = elemento('a', '', 'Minhas locações');
+      link.href = '/reservas/';
+      aviso.append(link, document.createTextNode('.'));
     } catch {
-      porId('avisoReserva').textContent = 'Não foi possível consultar o contato. Tente novamente.';
+      porId('avisoReserva').textContent = 'Não foi possível enviar a solicitação. Tente novamente.';
     } finally {
-      continuar.disabled = false;
+      enviando = false;
+      atualizarContinuar();
     }
   });
   carregarMes();

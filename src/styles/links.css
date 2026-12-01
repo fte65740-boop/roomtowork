@@ -1,0 +1,24 @@
+a, a:visited, a:hover, a:active {
+  color: #010101 !important;
+  text-decoration: none !important;
+}
+
+a:focus-visible {
+  outline: 3px solid #1c479e;
+  outline-offset: 3px;
+}
+
+a.card-btn,
+#listaAnuncios a,
+a.perfil-link,
+a.btn-pagar {
+  background: #d8e5ff;
+}
+
+a.card-btn:hover,
+#listaAnuncios a:hover,
+a.perfil-link:hover,
+a.btn-pagar:hover,
+a.login-btn:hover {
+  background: #b8cdf5;
+}

@@ -6,16 +6,25 @@
   <title>Minhas reservas — RoomToWORK</title>
   <link rel="stylesheet" href="/src/styles/base.css">
   <link rel="stylesheet" href="/src/styles/checkout.css">
+  <link rel="stylesheet" href="/src/styles/links.css">
 </head>
 <body>
-  <header>
+  <header class="cabecalho-conta">
     <h1><a href="/" class="logo-link"><img src="/assets/roomtowork-logo.png" alt="RoomToWORK"></a></h1>
     <nav id="navLinks" aria-label="Principal">
       <a href="/">Início</a>
       <a href="/anunciar/">Anunciar espaço</a>
-      <a href="/perfil/">Meu perfil</a>
-      <a href="/login/" id="sair" hidden>Sair</a>
     </nav>
+    <div class="conta-menu" id="contaMenu">
+      <button type="button" class="conta-avatar" id="abrirConta" aria-label="Abrir menu da conta" aria-expanded="false" aria-controls="menuConta">
+        <span id="avatarPadrao" aria-hidden="true">👤</span><img id="avatarConta" alt="" hidden>
+      </button>
+      <div class="conta-popup" id="menuConta" hidden>
+        <a id="contaPerfil" href="/login/">Entrar na conta</a>
+        <a href="/reservas/">Minhas reservas</a>
+        <a href="/pedidos/">Pedidos de locação</a>
+      </div>
+    </div>
     <button type="button" id="menuToggle" class="menu-toggle" aria-label="Abrir menu">
       <span></span><span></span><span></span>
     </button>
